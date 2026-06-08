@@ -1,0 +1,26 @@
+name: Dashboard Sync
+description: Sync a JSON build dashboard from live GitHub issue/PR state. merged_at-aware (closed != done).
+
+inputs:
+  data-path:
+    description: Path to the dashboard JSON file to update in place.
+    required: false
+    default: dashboard/dashboard-data.json
+  github-token:
+    description: Token with issues:read for the target repo (usually secrets.GITHUB_TOKEN).
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Node
+      uses: actions/setup-node@v6
+      with:
+        node-version: "22"
+    - name: Run dashboard sync
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/sync-dashboard.mjs"
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        GITHUB_REPOSITORY: ${{ github.repository }}
+        DASHBOARD_DATA_PATH: ${{ inputs.data-path }}

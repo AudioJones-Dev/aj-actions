@@ -1,0 +1,100 @@
+name: Node CI (reusable)
+
+# Canonical reusable CI for AJ Digital Node/TS repos.
+# Pinned to the Node-24-runtime action majors per the Repository Runtime &
+# Dashboard Truth-State Standard (§5). Consumers call this instead of copying
+# checkout/setup-node into every repo. See README for usage and inputs.
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        type: string
+        default: ubuntu-latest
+      node-version:
+        type: string
+        default: "20"
+      node-version-file:
+        type: string
+        default: ""
+      package-manager:
+        type: string
+        default: npm
+      pnpm-version:
+        type: string
+        default: ""
+      working-directory:
+        type: string
+        default: "."
+      install:
+        type: string
+        default: ""
+      lint:
+        type: string
+        default: ""
+      typecheck:
+        type: string
+        default: ""
+      test:
+        type: string
+        default: ""
+      build:
+        type: string
+        default: ""
+
+jobs:
+  node-ci:
+    runs-on: ${{ inputs.runs-on }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup pnpm
+        if: ${{ inputs.package-manager == 'pnpm' }}
+        uses: pnpm/action-setup@v4
+        with:
+          version: ${{ inputs.pnpm-version }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ inputs.node-version-file == '' && inputs.node-version || '' }}
+          node-version-file: ${{ inputs.node-version-file }}
+          cache: ${{ inputs.package-manager }}
+          cache-dependency-path: ${{ inputs.working-directory }}
+
+      - name: Install
+        shell: bash
+        run: |
+          if [ -n "${{ inputs.install }}" ]; then
+            ${{ inputs.install }}
+          elif [ "${{ inputs.package-manager }}" = "pnpm" ]; then
+            pnpm install --frozen-lockfile
+          elif [ "${{ inputs.package-manager }}" = "yarn" ]; then
+            yarn install --frozen-lockfile
+          else
+            npm ci
+          fi
+
+      - name: Lint
+        if: ${{ inputs.lint != '' }}
+        shell: bash
+        run: ${{ inputs.lint }}
+
+      - name: Typecheck
+        if: ${{ inputs.typecheck != '' }}
+        shell: bash
+        run: ${{ inputs.typecheck }}
+
+      - name: Test
+        if: ${{ inputs.test != '' }}
+        shell: bash
+        run: ${{ inputs.test }}
+
+      - name: Build
+        if: ${{ inputs.build != '' }}
+        shell: bash
+        run: ${{ inputs.build }}
