@@ -9,7 +9,9 @@ Canonical home per the **Repository Runtime & Dashboard Truth-State Standard** (
 | Path | Type | Purpose |
 |---|---|---|
 | `.github/workflows/node-ci.reusable.yml` | Reusable workflow | Standard Node/TS CI (checkout + setup-node at the Node-24-runtime majors, install, lint/typecheck/test/build). |
+| `.github/workflows/ontos-contract-ci.reusable.yml` | Reusable workflow | Standard ONTOS consumer contract validation CI (`ontos.consumer.json`, optional release lock, pinned JSON Schemas, optional contract tests). |
 | `actions/dashboard-sync/` | Composite action | Sync a JSON build dashboard from live GitHub issue/PR state. `merged_at`-aware: a closed-unmerged PR never reads as Done. |
+| `actions/ontos-validate/` | Composite action | Zero-dependency Node 22 validator for ONTOS consumer manifests, release locks, and pinned JSON Schema 2020-12 files. |
 
 ## Canonical action majors
 

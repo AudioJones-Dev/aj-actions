@@ -1,0 +1,46 @@
+name: ONTOS Contract Validate
+description: Validate an ONTOS consumer manifest, optional release lock, pinned JSON Schemas, and optional contract test command.
+
+inputs:
+  manifest-path:
+    description: Path to the repository ONTOS consumer manifest JSON file.
+    required: false
+    default: ontos.consumer.json
+  release-lock-path:
+    description: Optional path to an ONTOS release lock JSON file (e.g. ONTOS_RELEASE.json or ontos-release.json).
+    required: false
+    default: ""
+  schemas-dir:
+    description: Optional directory containing pinned ONTOS *.schema.json files to sanity-check.
+    required: false
+    default: ""
+  require-pinned-version:
+    description: Require exact x.y.z version (no ^ or ~) when compatibility_policy is pinned.
+    required: false
+    default: "true"
+  test-command:
+    description: Optional contract test command to run after manifest validation.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Node
+      uses: actions/setup-node@v6
+      with:
+        node-version: "22"
+
+    - name: Validate ONTOS consumer contract
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/validate-consumer.mjs"
+      env:
+        ONTOS_MANIFEST_PATH: ${{ inputs.manifest-path }}
+        ONTOS_RELEASE_LOCK_PATH: ${{ inputs.release-lock-path }}
+        ONTOS_SCHEMAS_DIR: ${{ inputs.schemas-dir }}
+        ONTOS_REQUIRE_PINNED_VERSION: ${{ inputs.require-pinned-version }}
+
+    - name: Run ONTOS contract tests
+      if: ${{ inputs.test-command != '' }}
+      shell: bash
+      run: ${{ inputs.test-command }}

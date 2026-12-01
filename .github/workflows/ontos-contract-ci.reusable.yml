@@ -1,0 +1,39 @@
+name: ONTOS Contract CI (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        type: string
+        default: ubuntu-latest
+      manifest-path:
+        type: string
+        default: ontos.consumer.json
+      release-lock-path:
+        type: string
+        default: ""
+      schemas-dir:
+        type: string
+        default: ""
+      require-pinned-version:
+        type: string
+        default: "true"
+      test-command:
+        type: string
+        default: ""
+
+jobs:
+  ontos-validate:
+    runs-on: ${{ inputs.runs-on }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Validate ONTOS consumer contract
+        uses: AudioJones-Dev/aj-actions/actions/ontos-validate@main
+        with:
+          manifest-path: ${{ inputs.manifest-path }}
+          release-lock-path: ${{ inputs.release-lock-path }}
+          schemas-dir: ${{ inputs.schemas-dir }}
+          require-pinned-version: ${{ inputs.require-pinned-version }}
+          test-command: ${{ inputs.test-command }}
