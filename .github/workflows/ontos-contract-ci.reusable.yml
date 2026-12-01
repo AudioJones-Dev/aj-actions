@@ -26,14 +26,37 @@ jobs:
   ontos-validate:
     runs-on: ${{ inputs.runs-on }}
     steps:
-      - name: Checkout
+      - name: Checkout consumer repository
         uses: actions/checkout@v6
 
-      - name: Validate ONTOS consumer contract
-        uses: AudioJones-Dev/aj-actions/actions/ontos-validate@main
+      - name: Checkout aj-actions at pinned workflow revision
+        uses: actions/checkout@v6
         with:
-          manifest-path: ${{ inputs.manifest-path }}
-          release-lock-path: ${{ inputs.release-lock-path }}
-          schemas-dir: ${{ inputs.schemas-dir }}
-          require-pinned-version: ${{ inputs.require-pinned-version }}
-          test-command: ${{ inputs.test-command }}
+          repository: AudioJones-Dev/aj-actions
+          ref: ${{ github.workflow_sha }}
+          path: .aj-actions-ontos
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+
+      - name: Validate ONTOS consumer contract
+        shell: bash
+        run: node .aj-actions-ontos/actions/ontos-validate/validate-consumer.mjs
+        env:
+          ONTOS_MANIFEST_PATH: ${{ inputs.manifest-path }}
+          ONTOS_RELEASE_LOCK_PATH: ${{ inputs.release-lock-path }}
+          ONTOS_SCHEMAS_DIR: ${{ inputs.schemas-dir }}
+          ONTOS_REQUIRE_PINNED_VERSION: ${{ inputs.require-pinned-version }}
+
+      - name: Clean up aj-actions checkout
+        if: always()
+        shell: bash
+        run: rm -rf .aj-actions-ontos
+
+      - name: Run ONTOS contract tests
+        if: ${{ inputs.test-command != '' }}
+        shell: bash
+        run: ${{ inputs.test-command }}
