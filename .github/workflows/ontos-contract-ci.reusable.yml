@@ -29,11 +29,11 @@ jobs:
       - name: Checkout consumer repository
         uses: actions/checkout@v6
 
-      - name: Checkout aj-actions at pinned workflow revision
+      - name: Checkout aj-actions at pinned reusable workflow revision
         uses: actions/checkout@v6
         with:
-          repository: AudioJones-Dev/aj-actions
-          ref: ${{ github.workflow_sha }}
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
           path: .aj-actions-ontos
           persist-credentials: false
 
