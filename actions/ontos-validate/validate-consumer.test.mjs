@@ -96,7 +96,57 @@ test("rejects release lock version mismatch", () => {
           releaseLockPath: "ONTOS_RELEASE.json",
           cwd: dir,
         }),
-      /does not match manifest version/,
+      /does not satisfy manifest version/,
+    );
+  });
+});
+
+test("accepts compatible minor/patch release locks for minor_compatible ranges", () => {
+  withTempWorkspace((dir) => {
+    const caretManifest = structuredClone(VALID_MANIFEST);
+    caretManifest.ontos.compatibility_policy = "minor_compatible";
+    caretManifest.ontos.version = "^1.2.0";
+    fs.writeFileSync(path.join(dir, "ontos.consumer.json"), JSON.stringify(caretManifest));
+    fs.writeFileSync(path.join(dir, "ONTOS_RELEASE.json"), JSON.stringify({ version: "1.3.0" }));
+    const res1 = validateConsumerContract({
+      manifestPath: "ontos.consumer.json",
+      releaseLockPath: "ONTOS_RELEASE.json",
+      cwd: dir,
+    });
+    assert.equal(res1.version, "^1.2.0");
+
+    fs.writeFileSync(path.join(dir, "ONTOS_RELEASE.json"), JSON.stringify({ version: "2.0.0" }));
+    assert.throws(
+      () =>
+        validateConsumerContract({
+          manifestPath: "ontos.consumer.json",
+          releaseLockPath: "ONTOS_RELEASE.json",
+          cwd: dir,
+        }),
+      /does not satisfy manifest version/,
+    );
+
+    const tildeManifest = structuredClone(VALID_MANIFEST);
+    tildeManifest.ontos.compatibility_policy = "minor_compatible";
+    tildeManifest.ontos.version = "~1.2.0";
+    fs.writeFileSync(path.join(dir, "ontos.consumer.json"), JSON.stringify(tildeManifest));
+    fs.writeFileSync(path.join(dir, "ONTOS_RELEASE.json"), JSON.stringify({ version: "1.2.1" }));
+    const res2 = validateConsumerContract({
+      manifestPath: "ontos.consumer.json",
+      releaseLockPath: "ONTOS_RELEASE.json",
+      cwd: dir,
+    });
+    assert.equal(res2.version, "~1.2.0");
+
+    fs.writeFileSync(path.join(dir, "ONTOS_RELEASE.json"), JSON.stringify({ version: "1.3.0" }));
+    assert.throws(
+      () =>
+        validateConsumerContract({
+          manifestPath: "ontos.consumer.json",
+          releaseLockPath: "ONTOS_RELEASE.json",
+          cwd: dir,
+        }),
+      /does not satisfy manifest version/,
     );
   });
 });

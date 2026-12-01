@@ -31,6 +31,39 @@ const EXACT_VERSION_RE = /^[0-9]+\.[0-9]+\.[0-9]+$/;
 const ENTITY_RE = /^ontos:[a-z][a-z0-9_]*$/;
 const SHA256_RE = /^[0-9a-f]{64}$/;
 
+function parseExactSemver(v) {
+  if (typeof v !== "string" || !EXACT_VERSION_RE.test(v)) return null;
+  const [major, minor, patch] = v.split(".").map(Number);
+  return { major, minor, patch };
+}
+
+function compareSemver(a, b) {
+  if (a.major !== b.major) return a.major - b.major;
+  if (a.minor !== b.minor) return a.minor - b.minor;
+  return a.patch - b.patch;
+}
+
+export function satisfiesVersionSpec(lockVersion, manifestSpec) {
+  const lock = parseExactSemver(lockVersion);
+  if (!lock || typeof manifestSpec !== "string" || !VERSION_RE.test(manifestSpec)) {
+    return false;
+  }
+  const prefix = manifestSpec[0] === "^" || manifestSpec[0] === "~" ? manifestSpec[0] : "";
+  const base = parseExactSemver(prefix ? manifestSpec.slice(1) : manifestSpec);
+  if (!base) return false;
+  if (prefix === "") {
+    return compareSemver(lock, base) === 0;
+  }
+  if (compareSemver(lock, base) < 0) return false;
+  if (prefix === "~") {
+    return lock.major === base.major && lock.minor === base.minor;
+  }
+  // Caret (^) semver semantics:
+  if (base.major > 0) return lock.major === base.major;
+  if (base.minor > 0) return lock.major === 0 && lock.minor === base.minor;
+  return lock.major === 0 && lock.minor === 0 && lock.patch === base.patch;
+}
+
 function readJson(filePath, label) {
   if (!fs.existsSync(filePath)) {
     throw new Error(`${label} not found at ${filePath}`);
@@ -150,11 +183,16 @@ export function validateConsumerContract({
     const resolvedLock = path.resolve(cwd, releaseLockPath);
     const lock = readJson(resolvedLock, "Release lock");
     const lockVersion = lock.version || (typeof lock.release_tag === "string" ? lock.release_tag.replace(/^v/, "") : "");
-    const manifestExactVersion = typeof ontos?.version === "string" ? ontos.version.replace(/^(\^|~)/, "") : "";
-    if (!lockVersion) {
-      errors.push("Release lock must declare 'version' or 'release_tag'");
-    } else if (manifestExactVersion && lockVersion !== manifestExactVersion) {
-      errors.push(`Release lock version (${lockVersion}) does not match manifest version (${manifestExactVersion})`);
+    if (!lockVersion || !EXACT_VERSION_RE.test(lockVersion)) {
+      errors.push("Release lock must declare an exact x.y.z 'version' or 'release_tag'");
+    } else if (typeof ontos?.version === "string" && VERSION_RE.test(ontos.version)) {
+      const matches =
+        ontos.compatibility_policy === "pinned"
+          ? lockVersion === ontos.version
+          : satisfiesVersionSpec(lockVersion, ontos.version);
+      if (!matches) {
+        errors.push(`Release lock version (${lockVersion}) does not satisfy manifest version (${ontos.version})`);
+      }
     }
     if (lock.bundle_sha256 !== undefined && (typeof lock.bundle_sha256 !== "string" || !SHA256_RE.test(lock.bundle_sha256))) {
       errors.push("Release lock bundle_sha256 must be a 64-character lowercase hex SHA-256");
