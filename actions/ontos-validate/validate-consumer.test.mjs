@@ -101,6 +101,22 @@ test("rejects release lock version mismatch", () => {
   });
 });
 
+test("honors requirePinnedVersion=false when matching release lock", () => {
+  withTempWorkspace((dir) => {
+    const rangedPinned = structuredClone(VALID_MANIFEST);
+    rangedPinned.ontos.version = "^1.2.0";
+    fs.writeFileSync(path.join(dir, "ontos.consumer.json"), JSON.stringify(rangedPinned));
+    fs.writeFileSync(path.join(dir, "ONTOS_RELEASE.json"), JSON.stringify({ version: "1.2.0" }));
+    const res = validateConsumerContract({
+      manifestPath: "ontos.consumer.json",
+      releaseLockPath: "ONTOS_RELEASE.json",
+      requirePinnedVersion: false,
+      cwd: dir,
+    });
+    assert.equal(res.version, "^1.2.0");
+  });
+});
+
 test("accepts compatible minor/patch release locks for minor_compatible ranges", () => {
   withTempWorkspace((dir) => {
     const caretManifest = structuredClone(VALID_MANIFEST);
@@ -148,5 +164,21 @@ test("accepts compatible minor/patch release locks for minor_compatible ranges",
         }),
       /does not satisfy manifest version/,
     );
+  });
+});
+
+test("honors requirePinnedVersion=false when matching release lock", () => {
+  withTempWorkspace((dir) => {
+    const rangedPinned = structuredClone(VALID_MANIFEST);
+    rangedPinned.ontos.version = "^1.2.0";
+    fs.writeFileSync(path.join(dir, "ontos.consumer.json"), JSON.stringify(rangedPinned));
+    fs.writeFileSync(path.join(dir, "ONTOS_RELEASE.json"), JSON.stringify({ version: "1.2.0" }));
+    const res = validateConsumerContract({
+      manifestPath: "ontos.consumer.json",
+      releaseLockPath: "ONTOS_RELEASE.json",
+      requirePinnedVersion: false,
+      cwd: dir,
+    });
+    assert.equal(res.version, "^1.2.0");
   });
 });

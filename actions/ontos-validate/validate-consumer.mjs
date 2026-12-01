@@ -187,7 +187,7 @@ export function validateConsumerContract({
       errors.push("Release lock must declare an exact x.y.z 'version' or 'release_tag'");
     } else if (typeof ontos?.version === "string" && VERSION_RE.test(ontos.version)) {
       const matches =
-        ontos.compatibility_policy === "pinned"
+        requirePinnedVersion && ontos.compatibility_policy === "pinned"
           ? lockVersion === ontos.version
           : satisfiesVersionSpec(lockVersion, ontos.version);
       if (!matches) {
