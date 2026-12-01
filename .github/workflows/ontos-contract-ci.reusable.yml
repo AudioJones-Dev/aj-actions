@@ -1,0 +1,62 @@
+name: ONTOS Contract CI (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        type: string
+        default: ubuntu-latest
+      manifest-path:
+        type: string
+        default: ontos.consumer.json
+      release-lock-path:
+        type: string
+        default: ""
+      schemas-dir:
+        type: string
+        default: ""
+      require-pinned-version:
+        type: string
+        default: "true"
+      test-command:
+        type: string
+        default: ""
+
+jobs:
+  ontos-validate:
+    runs-on: ${{ inputs.runs-on }}
+    steps:
+      - name: Checkout consumer repository
+        uses: actions/checkout@v6
+
+      - name: Checkout aj-actions at pinned reusable workflow revision
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: .aj-actions-ontos
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+
+      - name: Validate ONTOS consumer contract
+        shell: bash
+        run: node .aj-actions-ontos/actions/ontos-validate/validate-consumer.mjs
+        env:
+          ONTOS_MANIFEST_PATH: ${{ inputs.manifest-path }}
+          ONTOS_RELEASE_LOCK_PATH: ${{ inputs.release-lock-path }}
+          ONTOS_SCHEMAS_DIR: ${{ inputs.schemas-dir }}
+          ONTOS_REQUIRE_PINNED_VERSION: ${{ inputs.require-pinned-version }}
+
+      - name: Clean up aj-actions checkout
+        if: always()
+        shell: bash
+        run: rm -rf .aj-actions-ontos
+
+      - name: Run ONTOS contract tests
+        if: ${{ inputs.test-command != '' }}
+        shell: bash
+        run: ${{ inputs.test-command }}
